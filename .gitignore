@@ -482,3 +482,7 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Markov Studio: the WinForms project folder ends in ".App", which the "*.app" rule above
+# (meant for macOS application bundles) matches on case-insensitive file systems.
+!/src/MarkovStudio.App/
