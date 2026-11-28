@@ -58,6 +58,73 @@ public class SimulationViewTests
     }
 
     [Fact]
+    public void RandomPanel_RunsSimulationAndRendersComparison()
+    {
+        var chain = ExampleChains.Weather();
+        var source = new ModelValidation(chain);
+        var panel = new RandomSimulationPanel(chain, source);
+
+        RenderHelper.RenderHosted(panel, new Size(1280, 800), "simulation-random.png", root =>
+        {
+            var toolbar = root.Controls.OfType<FlowLayoutPanel>().First();
+            toolbar.Controls.OfType<TextBox>().Single().Text = "2024"; // reproducible
+            toolbar.Controls.OfType<Button>().Single(b => b.Text == "Run simulations").PerformClick();
+
+            // The simulation runs on a background task; pump messages until results arrive.
+            var grid = RenderHelper.Find<DataGridView>(root)!;
+            var deadline = DateTime.UtcNow.AddSeconds(20);
+            while (grid.RowCount == 0 && DateTime.UtcNow < deadline)
+            {
+                Application.DoEvents();
+                Thread.Sleep(10);
+            }
+
+            for (int i = 0; i < 20; i++) { Application.DoEvents(); Thread.Sleep(5); }
+
+            Assert.Equal(3, grid.RowCount);
+            Assert.Contains("→", RenderHelper.Find<TextBox>(root.Controls.OfType<Panel>().First(p => p.Height == 138))!.Text);
+            var statistics = root.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<Label>()).Select(l => l.Text).ToList();
+            Assert.Contains(statistics, text => text.Contains("χ²"));
+            Assert.True(toolbar.Controls.OfType<Button>().Single(b => b.Text == "Run simulations").Enabled, "Run button should be re-enabled");
+            RenderHelper.Find<BarChartControl>(root)!.ShowHover(1);
+        });
+    }
+
+    [Fact]
+    public void RandomPanel_DiscardsResultsWhenChainChangesDuringRun()
+    {
+        var chain = ExampleChains.Weather();
+        var source = new ModelValidation(chain);
+        var panel = new RandomSimulationPanel(chain, source);
+
+        RenderHelper.RenderHosted(panel, new Size(1100, 700), "simulation-random-cancelled.png", root =>
+        {
+            var toolbar = root.Controls.OfType<FlowLayoutPanel>().First();
+            toolbar.Controls.OfType<NumericUpDown>().ElementAt(1).Value = 1_000_000; // runs: long enough to still be running
+            var run = toolbar.Controls.OfType<Button>().Single(b => b.Text == "Run simulations");
+            run.PerformClick();
+            Assert.False(run.Enabled);
+
+            // Edit the chain mid-run (the row still sums to 1).
+            chain.BeginUpdate();
+            chain.SetTransitionProbability(0, 0, 0.6);
+            chain.SetTransitionProbability(0, 1, 0.3);
+            chain.EndUpdate();
+            source.Raise();
+
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (!run.Enabled && DateTime.UtcNow < deadline)
+            {
+                Application.DoEvents();
+                Thread.Sleep(10);
+            }
+
+            Assert.True(run.Enabled, "The panel should recover after the cancelled run.");
+            Assert.Equal(0, RenderHelper.Find<DataGridView>(root)!.RowCount);
+        });
+    }
+
+    [Fact]
     public void StateSeries_FoldsExtraStatesIntoOther()
     {
         var names = Enumerable.Range(1, 12).Select(i => $"S{i}").ToList();

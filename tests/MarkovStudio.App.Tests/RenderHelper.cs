@@ -9,6 +9,22 @@ internal static class RenderHelper
     /// <summary>Hosts <paramref name="content"/> in a non-activated form far outside the desktop and renders it.</summary>
     public static void RenderHosted(Control content, Size size, string fileName, Action<Control>? beforeRender = null)
     {
+        // Same as in the running application (Application.Run installs it): async continuations
+        // and Progress<T> callbacks return to this UI thread instead of xUnit's context.
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+        try
+        {
+            RenderHostedCore(content, size, fileName, beforeRender);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
+    }
+
+    private static void RenderHostedCore(Control content, Size size, string fileName, Action<Control>? beforeRender)
+    {
         using var form = new OffscreenForm { Size = size };
         content.Dock = DockStyle.Fill;
         form.Controls.Add(content);
