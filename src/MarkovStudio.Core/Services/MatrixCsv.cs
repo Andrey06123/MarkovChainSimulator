@@ -80,6 +80,21 @@ public static class MatrixCsv
     /// <summary>Parses CSV text into a new chain.</summary>
     public static ChainImportResult Import(string text, string? chainName = null)
     {
+        var (names, matrix, hasHeader) = ParseMatrix(text);
+        var chain = MarkovChain.Create(string.IsNullOrWhiteSpace(chainName) ? "Imported matrix" : chainName, names, matrix);
+        var notes = new List<string> { "CSV files contain only the transition matrix; the initial distribution was set to uniform." };
+        if (!hasHeader) notes.Add("The file has no state names; the states were named S1, S2, ….");
+        return new ChainImportResult(chain, MarkovChainValidator.Default.Validate(chain), notes);
+    }
+
+    /// <summary>
+    /// Parses a square, optionally labelled numeric table (CSV, semicolon or tab separated) without
+    /// interpreting the numbers. Used for probability matrices and for transition-count tables.
+    /// </summary>
+    /// <returns>State names (S1, S2, … when unlabelled), the values, and whether a header row was present.</returns>
+    /// <exception cref="MarkovChainFileException">The table is empty, not square, mislabelled or contains non-numbers.</exception>
+    public static (List<string> Names, double[,] Values, bool HasHeader) ParseMatrix(string text)
+    {
         ArgumentNullException.ThrowIfNull(text);
         var lines = SplitLines(text);
         if (lines.Count == 0)
@@ -141,10 +156,7 @@ public static class MatrixCsv
             }
         }
 
-        var chain = MarkovChain.Create(string.IsNullOrWhiteSpace(chainName) ? "Imported matrix" : chainName, names, matrix);
-        var notes = new List<string> { "CSV files contain only the transition matrix; the initial distribution was set to uniform." };
-        if (!hasHeader) notes.Add("The file has no state names; the states were named S1, S2, ….");
-        return new ChainImportResult(chain, MarkovChainValidator.Default.Validate(chain), notes);
+        return (names, matrix, hasHeader);
     }
 
     private static List<(int Number, string Text)> SplitLines(string text)

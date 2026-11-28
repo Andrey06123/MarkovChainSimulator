@@ -76,6 +76,9 @@ internal sealed class EditorView : UserControl, IChainValidationSource
     /// <summary>Raised whenever <see cref="Validation"/> has been recomputed.</summary>
     public event EventHandler? ValidationChanged;
 
+    /// <summary>Raised when the user asks to build the chain from observed data (handled by the main form).</summary>
+    public event EventHandler? EstimateFromDataRequested;
+
     /// <summary>True when some cell holds text that is not a number (and therefore is not in the model).</summary>
     public bool HasPendingInput => !_pending.IsEmpty;
 
@@ -169,6 +172,9 @@ internal sealed class EditorView : UserControl, IChainValidationSource
         toolbar.Items.Add(new ToolStripSeparator());
         _uniformButton = Button("Uniform π₀", "Start in every state with equal probability.", (_, _) => SetUniformInitial());
         _startHereButton = Button("Start in selected", "Start in the selected state with probability 1.", (_, _) => StartInSelectedState());
+        toolbar.Items.Add(new ToolStripSeparator());
+        Button("From data…", "Build a new chain by estimating probabilities from observed sequences or a table of transition counts.",
+            (_, _) => EstimateFromDataRequested?.Invoke(this, EventArgs.Empty));
 
         return toolbar;
     }

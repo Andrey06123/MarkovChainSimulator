@@ -3,6 +3,7 @@ using MarkovStudio.Models;
 using MarkovStudio.Services;
 using MarkovStudio.UI.Analysis;
 using MarkovStudio.UI.Editor;
+using MarkovStudio.UI.Estimation;
 using MarkovStudio.UI.Graph;
 using MarkovStudio.UI.Simulation;
 
@@ -58,6 +59,7 @@ public sealed class MainForm : Form
         AllowDrop = true;
 
         _editor = new EditorView(_chain) { Dock = DockStyle.Fill };
+        _editor.EstimateFromDataRequested += (_, _) => NewChainFromData();
         _editor.ValidationChanged += (_, _) => UpdateStatus();
         _chain.Changed += (_, _) =>
         {
@@ -109,6 +111,10 @@ public sealed class MainForm : Form
 
         var file = new ToolStripMenuItem("&File");
         file.DropDownItems.Add(new ToolStripMenuItem("&New chain", null, (_, _) => NewChain(), Keys.Control | Keys.N));
+        file.DropDownItems.Add(new ToolStripMenuItem("New chain from &data…", null, (_, _) => NewChainFromData(), Keys.Control | Keys.D)
+        {
+            ToolTipText = "Estimate the transition matrix from observed sequences or a table of transition counts.",
+        });
         file.DropDownItems.Add(new ToolStripMenuItem("&Open…", null, (_, _) => Open(), Keys.Control | Keys.O));
         file.DropDownItems.Add(new ToolStripMenuItem("&Save", null, (_, _) => Save(), Keys.Control | Keys.S));
         file.DropDownItems.Add(new ToolStripMenuItem("Save &As…", null, (_, _) => SaveAs(), Keys.Control | Keys.Shift | Keys.S));
@@ -143,6 +149,22 @@ public sealed class MainForm : Form
         chain.AddState("S2");
         ReplaceChain(chain, path: null);
         ShowNotice("New chain created.");
+    }
+
+    /// <summary>Lets the user paste observed data and replaces the chain with the estimated one.</summary>
+    private void NewChainFromData()
+    {
+        if (!ConfirmDiscardChanges()) return;
+        using var dialog = new EstimateFromDataForm();
+        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.EstimatedChain is not { } chain) return;
+
+        ReplaceChain(chain, path: null);
+        _isModified = true; // a new, unsaved chain
+        UpdateTitle();
+        ShowNotice(dialog.IsValid
+            ? "Chain estimated from data. Review it in the Editor or Graph tab."
+            : "Chain estimated from data, but it is not valid yet; fix the highlighted rows in the Editor.");
+        _tabs.SelectedIndex = 0;
     }
 
     private void LoadExample(ExampleChain example)
