@@ -1,0 +1,12 @@
+<Project>
+  <!-- Settings shared by every project in the Markov Studio solution. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Company>Markov Studio</Company>
+    <Product>Markov Studio</Product>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>

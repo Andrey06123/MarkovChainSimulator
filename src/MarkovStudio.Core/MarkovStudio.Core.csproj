@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Pure mathematical / domain layer.
+    Deliberately targets plain net8.0 (NOT net8.0-windows) so it cannot reference
+    Windows Forms or System.Drawing.Common. UI and rendering live in MarkovStudio.App.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>MarkovStudio</RootNamespace>
+    <AssemblyName>MarkovStudio.Core</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MarkovStudio.Core.Tests" />
+  </ItemGroup>
+
+</Project>
